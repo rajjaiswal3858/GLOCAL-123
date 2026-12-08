@@ -3,7 +3,7 @@
 //   node scripts/theme/glocal-logo.mjs
 //
 // The wordmark is drawn from geometric strokes (no fonts, so it renders identically as an <img>):
-// a condensed, rounded "GLOCAL" whose O is two interlocking halves (slate teal over magenta,
+// a condensed, rounded "GLOCAL" whose O is two interlocking halves (gold or bronze over crimson,
 // echoing Glocal RPO's "think global, work local" link mark), a hairline divider and "AI".
 //
 // Replacements keep each original file's path and viewBox, so every <img> that pointed at a
@@ -17,10 +17,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const OUT = path.join(ROOT, 'src', 'assets', 'glocal');
 const PUB = path.join(ROOT, 'src', 'public', 'assets', 'wp-content', 'uploads');
 
-// Glocal RPO brand colours (glocalrpo.com: logo + css/style.css)
+// "Combination" palette: crimson, black, gold, bronze
 const C = {
-  magenta: '#D91B5C', crimson: '#A70F41', pink: '#FF8FAB',
-  slate: '#305868', slateLight: '#7FB0C2', white: '#FFFFFF',
+  crimson: '#6E0D25', crimsonLift: '#B5183F', black: '#0F0F0F',
+  gold: '#DCAB6B', bronze: '#774E24', white: '#FFFFFF',
 };
 
 // ------------------------------------------------------------------ glyphs
@@ -49,9 +49,9 @@ const GAP = 7;
 
 /** Returns { w, h, body } for the wordmark. tone: 'light' (for dark grounds) or 'dark'. */
 function wordmark(tone, suffix = ['A', 'I']) {
-  const ink = tone === 'light' ? C.white : C.slate;
-  const ring = tone === 'light' ? C.slateLight : C.slate;
-  const lead = tone === 'light' ? '#F0457F' : C.magenta;    // magenta lifted slightly on dark grounds
+  const ink = tone === 'light' ? C.white : C.black;
+  const ring = tone === 'light' ? C.gold : C.bronze;
+  const lead = tone === 'light' ? C.crimsonLift : C.crimson; // crimson lifted on dark grounds
   let x = 0, parts = [];
   WORD.forEach(([g, w], i) => {
     if (g === 'O') parts.push(oGlyph(x, w, ring, lead));
@@ -61,7 +61,7 @@ function wordmark(tone, suffix = ['A', 'I']) {
   x += 8;
   parts.push(`<path d="M${x} 6V36" stroke="${ink}" stroke-opacity=".38" stroke-width="2.5"/>`);
   x += 16;
-  const grad = tone === 'light' ? [C.magenta, C.pink] : [C.crimson, C.magenta];
+  const grad = tone === 'light' ? [C.crimsonLift, C.gold] : [C.crimson, C.bronze];
   const widths = { A: 40, I: 16, L: 32, B: 38, S: 38 };
   const sx = x;
   suffix.forEach(g => { if (g === ' ') { x += 12; return; } parts.push(`<path d="${G[g](x, widths[g])}" stroke="url(#gx-ai-${tone})"/>`); x += widths[g] + GAP; });
@@ -81,15 +81,15 @@ function fitted(vbW, vbH, tone, align = 'xMinYMid', suffix) {
     `<title>Glocal AI</title><svg x="0" y="0" width="${vbW}" height="${vbH}" viewBox="-1 -1 ${m.w + 2} ${m.h + 2}" preserveAspectRatio="${align} meet">${m.body}</svg>`);
 }
 
-// The favicon: the interlocking O on a slate tile.
+// The favicon: the interlocking O on a black tile.
 function favicon() {
   const s = 64, a = 20, b = 44, t = 15, u = 49, mid = 32, r = 9;
   const top = `M${a} ${mid + 7}V${t + r}Q${a} ${t} ${a + r} ${t}H${b - r}Q${b} ${t} ${b} ${t + r}V${mid + 7}`;
   const bot = `M${a} ${mid - 7}V${u - r}Q${a} ${u} ${a + r} ${u}H${b - r}Q${b} ${u} ${b} ${u - r}V${mid - 7}`;
   return svg(`0 0 ${s} ${s}`,
-    `<title>Glocal AI</title><defs><linearGradient id="gx-fav" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3B6B7E"/><stop offset="1" stop-color="#1E3A46"/></linearGradient></defs>` +
+    `<title>Glocal AI</title><defs><linearGradient id="gx-fav" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2A2622"/><stop offset="1" stop-color="#0F0F0F"/></linearGradient></defs>` +
     `<rect width="64" height="64" rx="14" fill="url(#gx-fav)"/>` +
-    `<g fill="none" stroke-width="9" stroke-linejoin="round"><path d="${bot}" stroke="#FF4F86"/><path d="${top}" stroke="#E6F1F5"/><path d="M${b} ${mid - 7}V${mid + 8}" stroke="#FF4F86"/></g>`);
+    `<g fill="none" stroke-width="9" stroke-linejoin="round"><path d="${bot}" stroke="#B5183F"/><path d="${top}" stroke="#DCAB6B"/><path d="M${b} ${mid - 7}V${mid + 8}" stroke="#B5183F"/></g>`);
 }
 
 // ------------------------------------------------------------------ write

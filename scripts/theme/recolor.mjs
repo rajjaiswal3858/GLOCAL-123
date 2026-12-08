@@ -7,16 +7,15 @@
 // mode; when the two differ the colour is replaced by a custom property (var(--gxN)) whose Day and
 // Night values live in /styles/glocal-palette.css, switched by <html data-theme="day|night">.
 //
-// v2 "Aurora" palette: orchid magenta #D62A9D, deep plum #5A2A63, plum-black #12070F,
-// rose pink #F59AD3 / #FBD0EA, soft pink-white text.
+// v3 "Combination" palette: crimson #6E0D25, black #0F0F0F, gold #DCAB6B, bronze #774E24.
 //
-//   Day    every neutral surface -> white / soft cool off-white (the darker the original, the
-//          more it reads as a tinted panel), every neutral text -> slate ink, scrims -> white
-//          veils; buttons -> Glocal magenta, tinted panels -> blush / pale slate,
-//          accent text -> magenta (blush pink where it lands on a dark surface, theme.js)
-//   Night  light surfaces -> raised plum glass, dark surfaces -> deep plum-black,
-//          buttons -> Glocal magenta, pale tints -> dark rose; dark text -> soft white,
-//          accent text -> blush pink
+//   Day    every neutral surface -> white / warm off-white (the darker the original, the more it
+//          reads as a tinted panel), every neutral text -> near-black ink, scrims -> white veils;
+//          buttons -> crimson, tinted panels -> cream / pale bronze, accent lines -> gold,
+//          accent text -> crimson (gold where it lands on a dark surface, theme.js)
+//   Night  light surfaces -> raised charcoal glass, dark surfaces -> near-black #0F0F0F,
+//          buttons -> crimson, pale tints -> deep crimson; dark text -> soft white,
+//          accent text and lines -> gold
 //
 // Only colour values change; no selector, property or layout value is touched.
 import fs from 'node:fs/promises';
@@ -69,17 +68,17 @@ const isRed = ({ h, s, c }) => c > 0.25 && s > 0.45 && (h < 12 || h > 340);   //
 const isAccent = ({ c, l }) => c >= 0.12 && l > 0.18;
 
 // Hue / saturation families (lightness is derived from each original colour)
-// v2 "Aurora" palette: deep plum-black grounds, orchid magenta accents, rose-pink highlights.
+// v3 "Combination" palette: crimson #6E0D25, black #0F0F0F, gold #DCAB6B, bronze #774E24.
 const H = {
-  slate: 292,      // #5a2a63 deep plum-violet (secondary surfaces)
-  ink: 318,        // plum ink / plum-black greys
-  magenta: 322,    // #D62A9D orchid magenta
-  pink: 326,       // #F59AD3 rose pink
-  blush: 322,      // warm pink-white
+  bronze: 30,      // #774E24 bronze (secondary surfaces, faint tints)
+  ink: 30,         // warm neutral greys / blacks (kept at very low saturation)
+  crimson: 345,    // #6E0D25 crimson (buttons, accent fills, accent text by day)
+  gold: 34,        // #DCAB6B gold (accent text and lines by night, highlights)
+  cream: 37,       // warm cream tints
 };
 
 /**
- * Map one colour for a role in one mode. Returns { value, lime } where lime = a solid magenta
+ * Map one colour for a role in one mode. Returns { value, lime } where lime = a solid accent
  * surface (the flag keeps its historical name) whose text must switch to INK.
  */
 function mapMode(p, hsl, role, mode) {
@@ -91,112 +90,112 @@ const tools = p => ({
   R: v => ({ value: v, lime: false }),
 });
 
-// Day: an all-light Glocal page. Neutral surfaces become white / cool off-white, keeping the
-// original elevation order (raised panels lighter than the page), neutral text becomes slate ink
-// (muted greys stay lighter), and translucent scrims swap polarity so text over photos and video
-// keeps its contrast.
+// Day: a light, warm Glocal page. Neutral surfaces become white / warm off-white, keeping the
+// original elevation order (raised panels lighter than the page), neutral text becomes near-black
+// ink (muted greys stay lighter), and translucent scrims swap polarity so text over photos and
+// video keeps its contrast. Buttons and accent text are crimson; lines and highlights are gold.
 function mapDay(p, hsl, role) {
   const { l } = hsl;
   const { out, R } = tools(p);
   const accent = isAccent(hsl);
-  const magenta = (L = 0.46) => out(H.magenta, 0.78, L);
+  const crimson = (L = 0.24) => out(H.crimson, 0.79, L);
 
   if (role === 'shadow') {
-    if (accent) return R(out(H.magenta, 0.8, 0.52, p.a * 0.3, false));
-    return R(out(H.slate, 0.4, 0.18, p.a * 0.42, false));
+    if (accent) return R(out(H.crimson, 0.79, 0.3, p.a * 0.3, false));
+    return R(out(H.ink, 0.2, 0.08, p.a * 0.42, false));
   }
 
   if (!accent && p.a < 0.9 && role !== 'text' && role !== 'var') {
     if (role === 'bg' || role === 'grad') {
-      if (l < 0.5) return R(out(H.ink, 0.2, 0.985, p.a, false));                  // dark scrim -> white veil
-      if (p.a >= 0.5) return R(out(H.ink, 0.2, 0.985, p.a, false));              // light panel stays light
-      return R(out(H.slate, 0.35, 0.22, Math.min(1, p.a * 0.75), false));        // faint highlight -> faint slate tint
+      if (l < 0.5) return R(out(H.ink, 0.25, 0.985, p.a, false));                 // dark scrim -> white veil
+      if (p.a >= 0.5) return R(out(H.ink, 0.25, 0.985, p.a, false));             // light panel stays light
+      return R(out(H.bronze, 0.4, 0.24, Math.min(1, p.a * 0.75), false));        // faint highlight -> faint bronze tint
     }
-    if (role === 'border' && l >= 0.5) return R(out(H.slate, 0.3, 0.2, Math.min(1, p.a * 1.3), false));
+    if (role === 'border' && l >= 0.5) return R(out(H.bronze, 0.3, 0.2, Math.min(1, p.a * 1.3), false));
     return R(p.orig);
   }
 
   switch (role) {
     case 'grad': {
       if (!accent) return mapDay(p, hsl, 'bg');
-      if (l > 0.8) return R(out(H.blush, 0.8, 0.955));
-      if (l < 0.4) return R(out(H.slate, 0.35, 0.95 - l * 0.12));
+      if (l > 0.8) return R(out(H.cream, 0.62, 0.93));
+      if (l < 0.4) return R(out(H.bronze, 0.3, 0.95 - l * 0.12));
       const a = p.a >= 0.85 ? p.a : p.a * 0.3;
-      return R(out(H.magenta, 0.78, 0.52, a, false));
+      return R(out(H.crimson, 0.79, 0.3, a, false));
     }
     case 'bg': {
-      if (accent && l > 0.8) return R(out(H.blush, 0.8, 0.955));
-      if (accent && l < 0.25) return R(out(H.slate, 0.3, 0.955 - l * 0.2));
-      if (accent && l < 0.42) return { value: out(H.slate, 0.37, 0.3), lime: p.a >= 0.85 };   // #305868
-      if (accent) return { value: magenta(0.47 + (l - 0.5) * 0.08), lime: p.a >= 0.85 };
-      if (l < 0.5) return R(out(H.ink, 0.2, 0.945 + Math.min(l, 0.2) * 0.27));
-      return R(out(H.ink, 0.15, 0.975 + (l - 0.5) * 0.04));
+      if (accent && l > 0.8) return R(out(H.cream, 0.62, 0.93));
+      if (accent && l < 0.25) return R(out(H.bronze, 0.3, 0.955 - l * 0.2));
+      if (accent && l < 0.42) return { value: out(H.bronze, 0.54, 0.3), lime: p.a >= 0.85 };  // #774E24
+      if (accent) return { value: crimson(0.24 + (l - 0.5) * 0.08), lime: p.a >= 0.85 };     // #6E0D25
+      if (l < 0.5) return R(out(H.ink, 0.22, 0.945 + Math.min(l, 0.2) * 0.27));
+      return R(out(H.ink, 0.2, 0.975 + (l - 0.5) * 0.04));
     }
     case 'border': {
-      if (accent) return R(out(H.magenta, 0.72, clamp(0.58 + (l - 0.45) * 0.2, 0.52, 0.68)));
-      if (l < 0.5) return R(out(H.ink, 0.15, 0.87 - l * 0.15));
-      return R(out(H.ink, 0.12, 0.86 + (l - 0.86) * 0.5));
+      if (accent) return R(out(H.gold, 0.55, clamp(0.58 + (l - 0.45) * 0.2, 0.52, 0.66)));
+      if (l < 0.5) return R(out(H.ink, 0.12, 0.87 - l * 0.15));
+      return R(out(H.ink, 0.1, 0.86 + (l - 0.86) * 0.5));
     }
     default: { // text
-      if (accent && l < 0.4) return R(out(H.magenta, 0.8, 0.36));
-      if (accent) return R(magenta(0.45));
-      if (l < 0.45) return R(out(H.ink, 0.38, 0.12 + l * 0.5));
-      if (l < 0.6) return R(out(H.ink, 0.12, 0.44));
-      return R(out(H.ink, 0.35, 0.1 + (1 - l) * 0.95));
+      if (accent && l < 0.4) return R(out(H.crimson, 0.8, 0.22));
+      if (accent) return R(crimson(0.28));
+      if (l < 0.45) return R(out(H.ink, 0.08, 0.06 + l * 0.5));
+      if (l < 0.6) return R(out(H.ink, 0.06, 0.42));
+      return R(out(H.ink, 0.08, 0.06 + (1 - l) * 0.95));
     }
   }
 }
 
-// Night: deep charcoal grounds, raised slate-charcoal panels, soft white text, blush accents.
+// Night: near-black grounds, raised charcoal panels, soft white text, crimson buttons, gold accents.
 function mapNight(p, hsl, role) {
   const { l } = hsl;
   const { out, R } = tools(p);
   const accent = isAccent(hsl);
-  const magenta = (L = 0.48) => out(H.magenta, 0.78, L);
-  const pink = (L = 0.78, s = 1) => out(H.pink, s, L);
+  const crimson = (L = 0.28) => out(H.crimson, 0.79, L);
+  const gold = (L = 0.64, s = 0.62) => out(H.gold, s, L);
 
   if (role === 'shadow') {
-    if (accent) return R(out(H.magenta, 0.8, 0.52, p.a * 0.45, false));
-    return R(out(H.ink, 0.4, Math.min(l, 0.04), Math.min(1, p.a * 0.95), false));
+    if (accent) return R(out(H.crimson, 0.79, 0.32, p.a * 0.45, false));
+    return R(out(H.ink, 0.1, Math.min(l, 0.03), Math.min(1, p.a * 0.95), false));
   }
 
   // Translucent neutral overlays: dark ones keep working on dark grounds; light veils become
   // charcoal veils and dark hairlines faint light ones.
   if (!accent && p.a < 0.9 && role !== 'text' && role !== 'var') {
-    if ((role === 'bg' || role === 'grad') && l < 0.3 && hsl.c > 0.02) return R(out(H.ink, 0.3, 0.05 + l * 0.3));
-    if ((role === 'bg' || role === 'grad') && l >= 0.5 && p.a >= 0.5) return R(out(H.ink, 0.3, 0.07 + (l - 0.5) * 0.13, p.a, false));
-    if (role === 'border' && l < 0.5) return R(out(H.ink, 0.25, 0.9, p.a * 0.9, false));
+    if ((role === 'bg' || role === 'grad') && l < 0.3 && hsl.c > 0.02) return R(out(H.ink, 0.08, 0.05 + l * 0.3));
+    if ((role === 'bg' || role === 'grad') && l >= 0.5 && p.a >= 0.5) return R(out(H.ink, 0.07, 0.07 + (l - 0.5) * 0.13, p.a, false));
+    if (role === 'border' && l < 0.5) return R(out(H.ink, 0.2, 0.9, p.a * 0.9, false));
     return R(p.orig);
   }
 
   switch (role) {
     case 'grad': {
       if (!accent) return mapNight(p, hsl, 'bg');
-      if (l > 0.8) return R(out(H.blush, 0.35, 0.17));
-      if (l < 0.4) return R(out(H.ink, 0.35, 0.05 + l * 0.3));
+      if (l > 0.8) return R(out(H.crimson, 0.55, 0.13));
+      if (l < 0.4) return R(out(H.ink, 0.08, 0.05 + l * 0.3));
       const a = p.a >= 0.85 ? p.a : p.a * 0.3;
-      return R(out(H.magenta, 0.78, 0.52, a, false));
+      return R(out(H.crimson, 0.79, 0.32, a, false));
     }
     case 'bg': {
-      if (accent && l > 0.8) return R(out(H.blush, 0.35, 0.17));
-      if (accent && l < 0.25) return R(out(H.ink, 0.3, 0.05 + l * 0.3));
-      if (accent && l < 0.42) return { value: out(H.slate, 0.37, 0.24), lime: p.a >= 0.85 };
-      if (accent) return { value: magenta(0.47 + (l - 0.5) * 0.08), lime: p.a >= 0.85 };
-      if (l >= 0.5) return R(out(H.ink, 0.3, 0.07 + (l - 0.5) * 0.13));
-      return R(out(H.ink, 0.45, 0.045 + l * 0.3));
+      if (accent && l > 0.8) return R(out(H.crimson, 0.55, 0.13));
+      if (accent && l < 0.25) return R(out(H.ink, 0.08, 0.05 + l * 0.3));
+      if (accent && l < 0.42) return { value: out(H.bronze, 0.54, 0.28), lime: p.a >= 0.85 };
+      if (accent) return { value: crimson(0.28 + (l - 0.5) * 0.08), lime: p.a >= 0.85 };
+      if (l >= 0.5) return R(out(H.ink, 0.07, 0.07 + (l - 0.5) * 0.13));
+      return R(out(H.ink, 0.06, 0.055 + l * 0.3));
     }
     case 'border': {
-      if (accent) return R(pink(0.7, 0.85));
-      if (l >= 0.5) return R(out(H.ink, 0.15, l > 0.97 ? 0.7 : 0.26 + (l - 0.5) * 0.2));
-      return R(out(H.ink, 0.2, 0.16 + l * 0.3));
+      if (accent) return R(gold(0.62, 0.55));
+      if (l >= 0.5) return R(out(H.ink, 0.06, l > 0.97 ? 0.7 : 0.26 + (l - 0.5) * 0.2));
+      return R(out(H.ink, 0.06, 0.16 + l * 0.3));
     }
     default: { // text
-      if (accent && l > 0.8) return R(pink(0.88));
-      if (accent && l < 0.4) return R(pink(0.74));
-      if (accent) return R(pink(0.78));
-      if (l < 0.45) return R(out(H.ink, 0.2, 0.93 - l * 0.35));
-      if (l < 0.6) return R(out(H.ink, 0.1, 0.7));
-      return R(out(H.ink, 0.2, 0.62 + (l - 0.6) * 0.88));
+      if (accent && l > 0.8) return R(gold(0.8, 0.6));
+      if (accent && l < 0.4) return R(gold(0.6));
+      if (accent) return R(gold(0.64));
+      if (l < 0.45) return R(out(H.ink, 0.08, 0.93 - l * 0.35));
+      if (l < 0.6) return R(out(H.ink, 0.05, 0.7));
+      return R(out(H.ink, 0.06, 0.62 + (l - 0.6) * 0.88));
     }
   }
 }

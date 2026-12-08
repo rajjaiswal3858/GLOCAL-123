@@ -15,7 +15,7 @@
       btns[i].setAttribute('title', night ? 'Day mode' : 'Night mode');
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', night ? '#0c1215' : '#12070f');
+    if (meta) meta.setAttribute('content', night ? '#0f0f0f' : '#6e0d25');
   }
   var timer;
   function apply(mode, animate) {
@@ -54,26 +54,26 @@
 })();
 
 // Glocal AI theme: legibility pass for accent text. The same accent colour can land on a light or
-// a dark surface and the build cannot know which, so here we look at the real background: blush
-// pink on a light surface deepens to Glocal magenta, magenta on a dark surface lifts to blush.
+// a dark surface and the build cannot know which, so here we look at the real background: gold
+// on a light surface deepens to Glocal crimson, crimson on a dark surface lifts to gold.
 // Runs again after every Day / Night switch, since surfaces change lightness between modes.
 (function () {
-  var DEEP = '#b01d86', LIFT = '#f59ad3';
+  var DEEP = '#6e0d25', LIFT = '#dcab6b';
   function rgb(s) { var m = s && s.match(/[\d.]+/g); return m ? m.map(Number) : null; }
   function lum(c) {
     var a = [c[0], c[1], c[2]].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
   }
-  // Blush accents have a high red channel well above green; the slate/white text greys keep red
-  // at or below green and blue, so they are never touched.
+  // Gold accents: high red, green between red and blue; neutral text greys have nearly equal
+  // channels, so they are never touched.
   function isGold(c) {
     var r = c[0], g = c[1], b = c[2];
-    return r > 235 && r - g > 40 && b > 140 && b > g;
+    return r > 190 && g > 130 && b < 170 && r - b > 50 && g > b;
   }
-  // Glocal magenta / crimson text: strong red, very low green, blue in between.
+  // Glocal crimson text: clear red, very low green and blue.
   function isMagenta(c) {
     var r = c[0], g = c[1], b = c[2];
-    return r > 140 && r < 236 && g < 70 && b > 40 && b < 130;
+    return r > 80 && r < 200 && g < 50 && b < 90 && r - b > 40;
   }
   function bgOf(el) {
     // Only trust a surface painted by the element itself or a close container. Sections often
@@ -214,10 +214,10 @@
     }
     var nodes = [{ t: 0.3, sp: 0.0065 }, { t: 2.4, sp: 0.0058 }, { t: 4.4, sp: 0.007 }];
 
-    // ---- palettes: left loop amber -> crimson at the crossing -> magenta / blush on the right
+    // ---- palettes: left loop gold -> crimson at the crossing -> bronze (day) / pale gold (night) on the right
     var PAL = {
-      day: { ramp: [[232, 112, 44], [167, 15, 65], [217, 27, 92]], node: '#d62a9d', halo: 'rgba(214, 42, 157,', halA: 0.28, alpha: 0.85, comp: 'source-over' },
-      night: { ramp: [[255, 150, 80], [255, 79, 134], [255, 143, 171]], node: '#ff4f86', halo: 'rgba(111,217,236,', halA: 0.55, alpha: 0.9, comp: 'lighter' }
+      day: { ramp: [[176, 124, 58], [110, 13, 37], [119, 78, 36]], node: '#6e0d25', halo: 'rgba(110, 13, 37,', halA: 0.28, alpha: 0.85, comp: 'source-over' },
+      night: { ramp: [[220, 171, 107], [190, 34, 72], [240, 214, 170]], node: '#dcab6b', halo: 'rgba(220, 171, 107,', halA: 0.55, alpha: 0.9, comp: 'lighter' }
     };
     function ramp(p, t) {
       var a, b, u;
@@ -259,8 +259,8 @@
       ctx.globalCompositeOperation = P.comp;
       // soft glow at the crossing
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(S * 0.9, Math.min(W, H) / 2));
-      g.addColorStop(0, night ? 'rgba(214, 42, 157,0.14)' : 'rgba(214, 42, 157,0.06)');
-      g.addColorStop(1, 'rgba(214, 42, 157,0)');
+      g.addColorStop(0, night ? 'rgba(163, 23, 58, 0.2)' : 'rgba(111, 13, 37, 0.06)');
+      g.addColorStop(1, 'rgba(111, 13, 37, 0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
       // One pass: position every particle, then draw them batched by colour and brightness
